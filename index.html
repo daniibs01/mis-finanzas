@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mis finanzas">
+<meta name="color-scheme" content="light dark">
+<title>Mis finanzas</title>
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--text:#1c1c1e;--muted:#6e6e73;--line:#e5e5ea;--accent:#0a84ff;--green:#1a9e4b;--red:#d93025;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#000;--card:#1c1c1e;--text:#f5f5f7;--muted:#98989d;--line:#2c2c2e;--green:#30d158;--red:#ff453a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--card:#1c1c1e;--text:#f5f5f7;--muted:#98989d;--line:#2c2c2e;--green:#30d158;--red:#ff453a;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px 16px 120px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px}
+h1{font-size:15px;font-weight:500;color:var(--muted);margin:0 0 2px}
+.big{font-size:38px;font-weight:700;letter-spacing:-.5px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 10px;font-weight:600}
+.num{font-variant-numeric:tabular-nums}
+.pos{color:var(--green)}.neg{color:var(--red)}.muted{color:var(--muted)}
+.months{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.months b{font-size:17px}
+.icon{background:none;border:0;color:var(--accent);font-size:22px;padding:6px 12px;cursor:pointer}
+.row{display:flex;justify-content:space-between;padding:6px 0}
+.row.total{border-top:1px solid var(--line);margin-top:4px;padding-top:10px;font-weight:600}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--red);border-radius:3px}
+.cat{padding:7px 0}
+.mov{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.mov:last-child{border-bottom:0}
+.mov small{display:block;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:48vw}
+.fab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:30px;border:0;background:var(--accent);color:#fff;font-size:32px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}
+.link{display:block;margin:6px auto 0;background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.scrim.open{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow:auto}
+.sheet h3{margin:0 0 12px;font-size:18px}
+.seg{display:flex;background:var(--bg);border-radius:10px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;color:var(--text);padding:8px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;font-size:17px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+textarea{min-height:140px;font-size:12px;font-family:ui-monospace,Menlo,monospace}
+.btns{display:flex;gap:8px;margin-top:16px}
+.btns button{flex:1;padding:12px;border-radius:12px;border:0;font:inherit;font-weight:600;cursor:pointer;background:var(--bg);color:var(--text)}
+.btns .primary{background:var(--accent);color:#fff}
+.btns .danger{color:var(--red)}
+.msg{font-size:13px;color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<button class="fab" id="add" aria-label="Añadir movimiento">+</button>
+
+<div class="scrim" id="formScrim"><div class="sheet">
+  <h3 id="formTitle">Nuevo movimiento</h3>
+  <div class="seg" id="seg"><button data-k="expense" class="on">Gasto</button><button data-k="income">Ingreso</button></div>
+  <label for="amount">Cantidad (€)</label>
+  <input id="amount" inputmode="decimal" placeholder="0,00" autocomplete="off">
+  <label for="cat">Categoría</label>
+  <select id="cat"></select>
+  <label for="date">Fecha</label>
+  <input id="date" type="date">
+  <label for="note">Nota (opcional)</label>
+  <input id="note" placeholder="Ej.: menú del día" autocomplete="off">
+  <div class="msg neg" id="err"></div>
+  <div class="btns">
+    <button id="cancel">Cancelar</button>
+    <button id="del" class="danger" style="display:none">Eliminar</button>
+    <button id="save" class="primary">Guardar</button>
+  </div>
+</div></div>
+
+<div class="scrim" id="bkScrim"><div class="sheet">
+  <h3>Copia de seguridad</h3>
+  <p class="msg" style="margin-top:0">Copia este texto y guárdalo (notas, correo…). Para restaurar, pega aquí una copia y pulsa Importar: reemplaza los datos actuales.</p>
+  <textarea id="bk"></textarea>
+  <div class="msg" id="bkMsg"></div>
+  <div class="btns"><button id="bkClose">Cerrar</button><button id="bkImport" class="primary">Importar</button></div>
+</div></div>
+
+<script>
+const KEY='misfinanzas:v1';
+const CATS={expense:['Comida','Transporte','Casa','Ocio','Salud','Compras','Suscripciones','Viajes','Otros'],income:['Nómina','Extra','Regalo','Reembolso','Otros']};
+const fmt=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'});
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function load(){try{const r=localStorage.getItem(KEY);const a=r?JSON.parse(r):[];return Array.isArray(a)?a:[]}catch(e){return []}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+let items=load(), ym=today().slice(0,7), kind='expense', editId=null;
+const sum=(a,k)=>a.filter(m=>m.kind===k).reduce((s,m)=>s+m.amount,0);
+
+function render(){
+  const total=items.reduce((s,m)=>s+(m.kind==='income'?m.amount:-m.amount),0);
+  const mi=items.filter(m=>m.date.startsWith(ym)).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  const inc=sum(mi,'income'), exp=sum(mi,'expense');
+  const by={}; mi.filter(m=>m.kind==='expense').forEach(m=>by[m.category]=(by[m.category]||0)+m.amount);
+  const cats=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+  const [y,mo]=ym.split('-').map(Number);
+  let label=new Date(y,mo-1,1).toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+  label=label[0].toUpperCase()+label.slice(1);
+  const bal=inc-exp;
+  $('#app').innerHTML=`
+  <div class="card"><h1>Dinero actual</h1><div class="big num ${total<0?'neg':''}">${fmt.format(total)}</div></div>
+  <div class="card">
+    <div class="months"><button class="icon" data-m="-1" aria-label="Mes anterior">‹</button><b>${label}</b><button class="icon" data-m="1" aria-label="Mes siguiente">›</button></div>
+    <div class="row"><span>Ingresos</span><span class="num pos">${fmt.format(inc)}</span></div>
+    <div class="row"><span>Gastos</span><span class="num neg">${fmt.format(exp)}</span></div>
+    <div class="row total"><span>Balance del mes</span><span class="num ${bal<0?'neg':''}">${fmt.format(bal)}</span></div>
+  </div>
+  ${cats.length?`<div class="card"><h2>Gastos por categoría</h2>${cats.map(([n,v])=>`<div class="cat"><div class="row" style="padding:0"><span>${esc(n)}</span><span class="num">${fmt.format(v)}</span></div><div class="bar"><i style="width:${Math.max(2,v/exp*100)}%"></i></div></div>`).join('')}</div>`:''}
+  <div class="card"><h2>Movimientos</h2>${mi.length?mi.map(m=>{
+    const d=new Date(m.date+'T00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'});
+    return `<button class="mov" data-id="${m.id}"><span><span>${esc(m.category)}</span><small>${d}${m.note?' · '+esc(m.note):''}</small></span><span class="num ${m.kind==='income'?'pos':'neg'}">${m.kind==='income'?'+':'−'}${fmt.format(m.amount)}</span></button>`}).join(''):'<div class="muted">Sin movimientos este mes</div>'}</div>
+  <button class="link" id="bkOpen">Copia de seguridad</button>`;
+}
+
+function fillCats(sel){
+  $('#cat').innerHTML=CATS[kind].map(c=>`<option${c===sel?' selected':''}>${c}</option>`).join('');
+  document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.k===kind));
+}
+function openForm(id){
+  editId=id; const m=items.find(x=>x.id===id);
+  kind=m?m.kind:'expense';
+  $('#formTitle').textContent=m?'Editar movimiento':'Nuevo movimiento';
+  fillCats(m&&m.category);
+  $('#amount').value=m?String(m.amount).replace('.',','):'';
+  $('#date').value=m?m.date:today();
+  $('#note').value=m?m.note:'';
+  $('#err').textContent='';
+  $('#del').style.display=m?'':'none';
+  $('#formScrim').classList.add('open');
+  if(!m) setTimeout(()=>$('#amount').focus(),50);
+}
+const closeForm=()=>$('#formScrim').classList.remove('open');
+
+$('#add').onclick=()=>openForm(null);
+$('#cancel').onclick=closeForm;
+$('#seg').onclick=e=>{const k=e.target.dataset.k;if(k){kind=k;fillCats()}};
+$('#save').onclick=()=>{
+  const v=Math.round(parseFloat($('#amount').value.replace(',','.'))*100)/100;
+  if(!(v>0)){$('#err').textContent='Introduce una cantidad mayor que 0.';return}
+  const data={kind,amount:v,category:$('#cat').value,date:$('#date').value||today(),note:$('#note').value.trim()};
+  if(editId){Object.assign(items.find(x=>x.id===editId),data)}
+  else items.push({id:Date.now(),...data});
+  if(data.date.slice(0,7)!==ym) ym=data.date.slice(0,7);
+  persist();closeForm();render();
+};
+$('#del').onclick=()=>{items=items.filter(x=>x.id!==editId);persist();closeForm();render()};
+$('#formScrim').onclick=e=>{if(e.target.id==='formScrim')closeForm()};
+
+$('#app').onclick=e=>{
+  const mb=e.target.closest('[data-m]');
+  if(mb){const [y,m]=ym.split('-').map(Number);const d=new Date(y,m-1+Number(mb.dataset.m),1);
+    ym=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');render();return}
+  const mv=e.target.closest('.mov'); if(mv){openForm(Number(mv.dataset.id));return}
+  if(e.target.id==='bkOpen'){$('#bk').value=JSON.stringify(items);$('#bkMsg').textContent='';$('#bkScrim').classList.add('open')}
+};
+$('#bkClose').onclick=()=>$('#bkScrim').classList.remove('open');
+$('#bkImport').onclick=()=>{
+  try{
+    const a=JSON.parse($('#bk').value);
+    if(!Array.isArray(a)||!a.every(m=>m&&typeof m.amount==='number'&&typeof m.date==='string'&&(m.kind==='income'||m.kind==='expense')))throw 0;
+    items=a.map((m,i)=>({id:m.id||Date.now()+i,kind:m.kind,amount:m.amount,category:String(m.category||'Otros'),date:m.date,note:String(m.note||'')}));
+    persist();render();$('#bkScrim').classList.remove('open');
+  }catch(e){$('#bkMsg').textContent='El texto no es una copia válida.'}
+};
+render();
+</script>
+</body>
+</html>
